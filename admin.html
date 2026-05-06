@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel - The Brew Haven</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --espresso: #2C1A0E;
+      --roast: #5C3317;
+      --caramel: #C8853A;
+      --cream: #F5ECD7;
+      --milk: #FAF6EE;
+      --smoke: #7A6A5A;
+      --gold: #D4A853;
+      --white: #FFFFFF;
+      --danger: #e74c3c;
+      --success: #2ecc71;
+    }
+    body {
+      font-family: 'Lato', sans-serif;
+      background: var(--milk);
+      color: var(--espresso);
+      margin: 0; padding: 0; box-sizing: border-box;
+      display: flex; min-height: 100vh;
+    }
+    * { box-sizing: inherit; }
+
+    /* Login Screen */
+    #login-overlay {
+      position: fixed; inset: 0;
+      background: var(--espresso);
+      display: flex; justify-content: center; align-items: center;
+      z-index: 10000;
+    }
+    .login-box {
+      background: var(--white); padding: 3rem; border-radius: 4px;
+      width: 100%; max-width: 400px; text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+    }
+    .login-brand {
+      font-family: 'Playfair Display', serif; font-size: 2rem; color: var(--caramel); margin-bottom: 2rem;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 250px;
+      background: var(--espresso);
+      color: var(--cream);
+      display: flex;
+      flex-direction: column;
+      padding: 2rem 0;
+      position: fixed;
+      top: 0; bottom: 0; left: 0;
+    }
+    .sidebar-brand {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.5rem; color: var(--gold);
+      text-align: center; margin-bottom: 2rem;
+      padding: 0 1rem;
+    }
+    .nav-btn {
+      background: transparent; border: none;
+      color: var(--cream); padding: 1rem 2rem;
+      text-align: left; font-size: 0.9rem;
+      letter-spacing: 0.1em; text-transform: uppercase;
+      cursor: pointer; transition: all 0.3s;
+      font-family: 'Lato', sans-serif;
+    }
+    .nav-btn:hover, .nav-btn.active {
+      background: rgba(200, 133, 58, 0.2);
+      color: var(--gold); border-left: 4px solid var(--gold);
+    }
+    .sidebar-footer {
+      margin-top: auto; padding: 1rem 2rem;
+    }
+    .sidebar-footer a {
+      color: var(--smoke); text-decoration: none; font-size: 0.8rem;
+    }
+    .sidebar-footer a:hover { color: var(--cream); }
+
+    /* Main Content */
+    .main-content {
+      margin-left: 250px; flex: 1; padding: 3rem; background: var(--milk);
+    }
+    .section-title {
+      font-family: 'Playfair Display', serif;
+      font-size: 2.2rem; margin-bottom: 2rem; color: var(--espresso);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; animation: fadeIn 0.4s ease; }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Cards & Containers */
+    .card {
+      background: var(--white); border-radius: 4px;
+      padding: 2rem; box-shadow: 0 4px 15px rgba(0,0,0,0.03);
+      margin-bottom: 2rem;
+    }
+    .card-title {
+      font-size: 1rem; letter-spacing: 0.1em; text-transform: uppercase;
+      color: var(--caramel); margin-bottom: 1.5rem; border-bottom: 1px solid var(--cream); padding-bottom: 0.5rem;
+    }
+
+    /* Forms & Inputs */
+    .form-group { margin-bottom: 1rem; }
+    .form-group label {
+      display: block; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--smoke); margin-bottom: 0.4rem;
+    }
+    .form-control {
+      width: 100%; padding: 0.8rem 1rem; border: 1.5px solid rgba(92,51,23,0.2);
+      border-radius: 2px; font-family: 'Lato', sans-serif; font-size: 0.95rem;
+      outline: none; transition: border-color 0.3s;
+    }
+    .form-control:focus { border-color: var(--caramel); }
+    
+    /* Buttons */
+    .btn {
+      background: var(--caramel); color: var(--white); border: none;
+      padding: 0.8rem 1.5rem; font-family: 'Lato', sans-serif;
+      font-size: 0.85rem; letter-spacing: 0.1em; text-transform: uppercase;
+      font-weight: 700; border-radius: 2px; cursor: pointer; transition: background 0.3s;
+    }
+    .btn:hover { background: var(--gold); }
+    .btn-sm { padding: 0.4rem 0.8rem; font-size: 0.75rem; }
+    .btn-danger { background: transparent; border: 1px solid var(--danger); color: var(--danger); }
+    .btn-danger:hover { background: var(--danger); color: var(--white); }
+    .btn-success { background: transparent; border: 1px solid var(--success); color: var(--success); }
+    .btn-success:hover { background: var(--success); color: var(--white); }
+
+    /* Tables */
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 1rem; text-align: left; border-bottom: 1px solid var(--cream); font-size: 0.9rem; }
+    th { color: var(--smoke); font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; }
+    
+    /* Menu Grid */
+    .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+    .menu-item-card {
+      border: 1px solid rgba(92,51,23,0.1); padding: 1rem; border-radius: 4px;
+      display: flex; justify-content: space-between; align-items: flex-start;
+    }
+    .menu-item-info h4 { margin: 0 0 0.3rem; color: var(--espresso); font-family: 'Playfair Display', serif; font-size: 1.1rem; }
+    .menu-item-info p { margin: 0 0 0.5rem; color: var(--smoke); font-size: 0.85rem; }
+    .menu-item-info span { color: var(--caramel); font-weight: 700; }
+    .menu-item-actions { display: flex; gap: 0.5rem; }
+
+    /* Status Badges */
+    .badge { padding: 0.3rem 0.6rem; border-radius: 2px; font-size: 0.7rem; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; }
+    .badge-pending { background: rgba(200,133,58,0.2); color: var(--caramel); }
+    .badge-confirmed { background: rgba(46,204,113,0.2); color: var(--success); }
+    .badge-cancelled { background: rgba(231,76,60,0.2); color: var(--danger); }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 2rem; right: 2rem; z-index: 9999;
+      background: var(--espresso); color: var(--cream); padding: 1rem 1.5rem;
+      border-radius: 4px; font-size: 0.88rem; border-left: 3px solid var(--caramel);
+      transform: translateY(100px); opacity: 0; transition: all 0.4s;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    @media (max-width: 768px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; position: relative; height: auto; padding: 1rem 0; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.5rem; }
+      .sidebar-brand { margin: 0; padding: 0; width: 100%; }
+      .nav-btn { padding: 0.5rem 1rem; border-left: none; border-bottom: 2px solid transparent; }
+      .nav-btn:hover, .nav-btn.active { border-left: none; border-bottom: 2px solid var(--gold); }
+      .sidebar-footer { width: 100%; text-align: center; }
+      .main-content { margin-left: 0; padding: 1.5rem; }
+      .menu-grid { grid-template-columns: 1fr; }
+      .card-row { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Login Overlay -->
+  <div id="login-overlay">
+    <div class="login-box">
+      <div class="login-brand">☕ Brew Admin</div>
+      <div class="form-group">
+        <input type="password" id="login-pass" class="form-control" placeholder="Enter Admin Password" onkeypress="if(event.key === 'Enter') doLogin()">
+      </div>
+      <button class="btn" style="width: 100%; margin-top: 1rem;" onclick="doLogin()">Access Dashboard</button>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">☕ Brew Admin</div>
+    <button class="nav-btn active" onclick="switchPanel('menuPanel', this)">Menu Items</button>
+    <button class="nav-btn" onclick="switchPanel('hoursPanel', this)">Opening Hours</button>
+    <button class="nav-btn" onclick="switchPanel('bookingsPanel', this)">Bookings</button>
+    <button class="nav-btn" onclick="switchPanel('messagesPanel', this)">Messages</button>
+    <button class="nav-btn" onclick="switchPanel('newsletterPanel', this)">Newsletter</button>
+    <div class="sidebar-footer">
+      <button class="nav-btn" style="padding: 0; width: auto; font-size: 0.8rem; border: none; margin-bottom: 1rem;" onclick="doLogout()">Logout</button><br>
+      <a href="index.html">← Back to Main Site</a>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main-content">
+    
+    <!-- Menu Panel -->
+    <section id="menuPanel" class="panel active">
+      <h2 class="section-title">Manage Menu</h2>
+      <div class="card">
+        <h3 class="card-title">Add New Item</h3>
+        <div style="display: flex; gap: 1rem; align-items: flex-end; flex-wrap: wrap;">
+          <div class="form-group" style="margin: 0; flex: 1; min-width: 150px;">
+            <label>Category</label>
+            <select id="m-cat" class="form-control">
+              <option value="hot">Hot Drinks</option>
+              <option value="cold">Cold Drinks</option>
+              <option value="food">Bites & Pastries</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin: 0; flex: 2; min-width: 200px;">
+            <label>Name</label>
+            <input type="text" id="m-name" class="form-control" placeholder="Item name">
+          </div>
+          <div class="form-group" style="margin: 0; flex: 1; min-width: 100px;">
+            <label>Price</label>
+            <input type="text" id="m-price" class="form-control" placeholder="$0.00">
+          </div>
+          <button class="btn" style="height: 42px;" onclick="addMenuItem()">Add Item</button>
+        </div>
+        <div class="form-group" style="margin-top: 1rem;">
+          <label>Description</label>
+          <input type="text" id="m-desc" class="form-control" placeholder="Short delicious description...">
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; border-bottom: 1px solid var(--cream); padding-bottom: 0.5rem; flex-wrap: wrap; gap: 1rem;">
+          <h3 class="card-title" style="border: none; margin: 0; padding: 0;">Current Items</h3>
+          <select id="m-filter" class="form-control" style="width: 200px; padding: 0.4rem 0.8rem;" onchange="renderMenu()">
+            <option value="hot">Hot Drinks</option>
+            <option value="cold">Cold Drinks</option>
+            <option value="food">Bites & Pastries</option>
+          </select>
+        </div>
+        <div id="admin-menu-list" class="menu-grid">
+          <!-- Rendered via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Hours Panel -->
+    <section id="hoursPanel" class="panel">
+      <h2 class="section-title">Opening Hours</h2>
+      <div class="card" style="max-width: 500px;">
+        <h3 class="card-title">Update Schedule</h3>
+        <div class="form-group">
+          <label>Monday – Friday</label>
+          <input type="text" id="h-weekday" class="form-control" placeholder="e.g. 7:00 AM – 9:00 PM">
+        </div>
+        <div class="form-group">
+          <label>Saturday – Sunday</label>
+          <input type="text" id="h-weekend" class="form-control" placeholder="e.g. 8:00 AM – 10:00 PM">
+        </div>
+        <button class="btn" style="margin-top: 1rem;" onclick="saveHours()">Save Changes</button>
+      </div>
+    </section>
+
+    <!-- Bookings Panel -->
+    <section id="bookingsPanel" class="panel">
+      <h2 class="section-title">Table Bookings</h2>
+      <div class="card" style="overflow-x: auto;">
+        <h3 class="card-title">Recent Requests</h3>
+        <table style="min-width: 700px;">
+          <thead>
+            <tr>
+              <th>Guest Details</th>
+              <th>Date & Time</th>
+              <th>Occasion / Size</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="bookings-list">
+            <!-- Rendered via JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Messages Panel -->
+    <section id="messagesPanel" class="panel">
+      <h2 class="section-title">Contact Inquiries</h2>
+      <div class="card">
+        <h3 class="card-title">Inbox</h3>
+        <div id="messages-list" style="display: flex; flex-direction: column; gap: 1rem;">
+          <!-- Rendered via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Newsletter Panel -->
+    <section id="newsletterPanel" class="panel">
+      <h2 class="section-title">Newsletter Subscribers</h2>
+      <div class="card" style="max-width: 600px;">
+        <h3 class="card-title">Subscribed Emails</h3>
+        <div style="margin-bottom: 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+          <span style="font-size: 0.9rem; color: var(--smoke);" id="sub-count"></span>
+        </div>
+        <ul id="newsletter-list" style="list-style: none; padding: 0; margin: 0; border: 1px solid rgba(92,51,23,0.1); border-radius: 4px;">
+          <!-- Rendered via JS -->
+        </ul>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // --- Data Initialization ---
+    
+    // Default Menu
+    const defaultMenu = {
+      hot: [
+        { name: "Classic Espresso", desc: "A double shot of our house-roasted single-origin beans.", price: "$3.50" },
+        { name: "Vanilla Bean Latte", desc: "Smooth espresso with steamed milk and house-made vanilla syrup.", price: "$4.80" },
+        { name: "Pour Over Coffee", desc: "Slow-brewed seasonal single-origin coffee.", price: "$5.50" },
+        { name: "Flat White", desc: "Velvety steamed milk poured over a double espresso.", price: "$4.50" }
+      ],
+      cold: [
+        { name: "Signature Cold Brew", desc: "Steeped for 24 hours, smooth and bold.", price: "$4.50" },
+        { name: "Iced Caramel Macchiato", desc: "Espresso layered with milk, vanilla, and caramel drizzle.", price: "$5.25" },
+        { name: "Nitro Cold Brew", desc: "Cold brew infused with nitrogen for a creamy texture.", price: "$5.50" },
+        { name: "Iced Matcha Latte", desc: "Premium ceremonial grade matcha with oat milk.", price: "$5.75" }
+      ],
+      food: [
+        { name: "Artisan Croissant", desc: "Flaky, buttery pastry baked fresh every morning.", price: "$3.75" },
+        { name: "Avocado Sourdough", desc: "Smashed avocado, cherry tomatoes, and microgreens.", price: "$8.50" },
+        { name: "Lemon Loaf", desc: "Light and fluffy cake with a sweet lemon glaze.", price: "$4.00" },
+        { name: "Almond Biscotti", desc: "Twice-baked almond cookie, perfect for dipping.", price: "$2.50" }
+      ]
+    };
+
+    // Default Hours
+    const defaultHours = { weekday: "", weekend: "" };
+
+    // Initial Bookings
+    const defaultBookings = [];
+
+    // Initial Messages
+    const defaultMessages = [];
+
+    // Initial Newsletter
+    const defaultSubscribers = [];
+
+    // Load from LocalStorage or use defaults
+    let menuData = JSON.parse(localStorage.getItem('brewMenu')) || defaultMenu;
+    let hoursData = JSON.parse(localStorage.getItem('brewHours')) || defaultHours;
+    let bookings = JSON.parse(localStorage.getItem('brewBookings')) || defaultBookings;
+    let messages = JSON.parse(localStorage.getItem('brewMessages')) || defaultMessages;
+    let subscribers = JSON.parse(localStorage.getItem('brewSubscribers')) || defaultSubscribers;
+
+    // --- UI Logic ---
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 3500);
+    }
+
+    function switchPanel(panelId, btnElement) {
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(panelId).classList.add('active');
+      btnElement.classList.add('active');
+    }
+
+    // --- Menu Management ---
+
+    function saveMenu() {
+      localStorage.setItem('brewMenu', JSON.stringify(menuData));
+    }
+
+    function renderMenu() {
+      const cat = document.getElementById('m-filter').value;
+      const list = document.getElementById('admin-menu-list');
+      
+      if (!menuData[cat] || menuData[cat].length === 0) {
+        list.innerHTML = `<p style="color:var(--smoke); grid-column:span 2;">No items in this category.</p>`;
+        return;
+      }
+
+      list.innerHTML = menuData[cat].map((item, i) => `
+        <div class="menu-item-card">
+          <div class="menu-item-info">
+            <h4>${item.name}</h4>
+            <p>${item.desc}</p>
+            <span>${item.price}</span>
+          </div>
+          <div class="menu-item-actions">
+            <button class="btn btn-sm btn-danger" onclick="deleteMenuItem('${cat}', ${i})">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function addMenuItem() {
+      const cat = document.getElementById('m-cat').value;
+      const name = document.getElementById('m-name').value.trim();
+      const price = document.getElementById('m-price').value.trim();
+      const desc = document.getElementById('m-desc').value.trim();
+      
+      if (!name || !price) { showToast('⚠ Name and price are required.'); return; }
+      
+      menuData[cat].push({ name, price, desc: desc || 'Delicious addition.' });
+      saveMenu();
+      
+      if (document.getElementById('m-filter').value === cat) {
+        renderMenu();
+      }
+      
+      document.getElementById('m-name').value = '';
+      document.getElementById('m-price').value = '';
+      document.getElementById('m-desc').value = '';
+      showToast('✅ Item added to menu!');
+    }
+
+    function deleteMenuItem(cat, i) {
+      if (confirm('Are you sure you want to delete this item?')) {
+        menuData[cat].splice(i, 1);
+        saveMenu();
+        renderMenu();
+        showToast('🗑 Item deleted.');
+      }
+    }
+
+    // --- Hours Management ---
+
+    function loadHours() {
+      document.getElementById('h-weekday').value = hoursData.weekday;
+      document.getElementById('h-weekend').value = hoursData.weekend;
+    }
+
+    function saveHours() {
+      const wd = document.getElementById('h-weekday').value.trim();
+      const we = document.getElementById('h-weekend').value.trim();
+      if(!wd || !we) { showToast('⚠ Please provide both sets of hours.'); return; }
+      
+      hoursData.weekday = wd;
+      hoursData.weekend = we;
+      localStorage.setItem('brewHours', JSON.stringify(hoursData));
+      showToast('✅ Hours updated successfully!');
+    }
+
+    // --- Bookings Management ---
+
+    function renderBookings() {
+      const list = document.getElementById('bookings-list');
+      if(bookings.length === 0) {
+        list.innerHTML = `<tr><td colspan="5" style="text-align:center; color:var(--smoke);">No bookings found.</td></tr>`;
+        return;
+      }
+      
+      const now = new Date();
+
+      list.innerHTML = bookings.map(b => {
+        const bookingDateTime = b.time ? new Date(`${b.date}T${b.time}`) : new Date(b.date);
+        const isPast = bookingDateTime < now;
+        return `
+        <tr>
+          <td>
+            <strong>${b.name}</strong><br>
+            <span style="font-size:0.8rem;color:var(--smoke)">${b.email}</span>
+          </td>
+          <td>
+            ${b.date}<br>
+            <span style="font-size:0.8rem;color:var(--smoke)">${b.time}</span>
+          </td>
+          <td>
+            ${b.occasion}<br>
+            <span style="font-size:0.8rem;color:var(--smoke)">${b.guests}</span>
+          </td>
+          <td><span class="badge badge-${b.status}">${b.status}</span></td>
+          <td>
+            ${b.status === 'pending' ? `
+              <button class="btn btn-sm btn-success" onclick="updateBookingStatus(${b.id}, 'confirmed')">Confirm</button>
+              <button class="btn btn-sm btn-danger" onclick="updateBookingStatus(${b.id}, 'cancelled')">Cancel</button>
+            ` : ''}
+            ${isPast ? `
+              <button class="btn btn-sm btn-danger" onclick="deleteBooking(${b.id})" style="margin-left: ${b.status === 'pending' ? '0.5rem' : '0'};">Delete</button>
+            ` : ''}
+          </td>
+        </tr>
+      `}).join('');
+    }
+
+    function deleteBooking(id) {
+      if(confirm('Delete this expired booking?')) {
+        bookings = bookings.filter(x => x.id !== id);
+        localStorage.setItem('brewBookings', JSON.stringify(bookings));
+        renderBookings();
+        showToast('🗑 Booking deleted.');
+      }
+    }
+
+    async function updateBookingStatus(id, newStatus) {
+      const b = bookings.find(x => x.id === id);
+      if (b) {
+        b.status = newStatus;
+        localStorage.setItem('brewBookings', JSON.stringify(bookings));
+        renderBookings();
+        showToast(`Booking ${newStatus}!`);
+
+        if (newStatus === 'confirmed' && !b.emailSent) {
+          try {
+            showToast('Sending confirmation email...');
+            const response = await fetch('send_confirmation.php', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                name: b.name,
+                email: b.email,
+                date: b.date,
+                time: b.time
+              })
+            });
+            
+            const text = await response.text();
+            try {
+              const result = JSON.parse(text);
+              if (result.status === 'success') {
+                b.emailSent = true;
+                localStorage.setItem('brewBookings', JSON.stringify(bookings));
+                showToast('✅ Email sent successfully!');
+              } else {
+                showToast('⚠ Error sending email: ' + result.message);
+              }
+            } catch(e) {
+               console.error("Non-JSON response from PHP:", text);
+               showToast('⚠ Failed to parse PHP response. Check console.');
+            }
+          } catch (error) {
+            console.error('Fetch Error:', error);
+            showToast('⚠ Request failed. Is the PHP server running?');
+          }
+        }
+      }
+    }
+
+    // --- Messages Management ---
+
+    function renderMessages() {
+      const list = document.getElementById('messages-list');
+      if(messages.length === 0) {
+        list.innerHTML = `<p style="color:var(--smoke);">No messages in the inbox.</p>`;
+        return;
+      }
+      
+      list.innerHTML = messages.map(m => `
+        <div style="border: 1px solid rgba(92,51,23,0.1); padding: 1.5rem; border-radius: 4px; background: var(--white);">
+          <div style="display:flex; justify-content:space-between; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+            <div>
+              <strong style="font-size:1.1rem; color:var(--espresso);">${m.name}</strong>
+              <span style="color:var(--smoke); font-size:0.85rem; margin-left: 0.5rem;">&lt;${m.email}&gt;</span>
+            </div>
+            <button class="btn btn-sm btn-danger" onclick="deleteMessage(${m.id})">Delete</button>
+          </div>
+          <h4 style="margin: 0 0 0.5rem; color: var(--caramel);">${m.subject}</h4>
+          <p style="margin: 0; color: var(--smoke); font-size: 0.95rem; line-height: 1.5;">${m.text}</p>
+        </div>
+      `).join('');
+    }
+
+    function deleteMessage(id) {
+      if(confirm('Delete this message?')) {
+        messages = messages.filter(x => x.id !== id);
+        localStorage.setItem('brewMessages', JSON.stringify(messages));
+        renderMessages();
+        showToast('🗑 Message deleted.');
+      }
+    }
+
+    // --- Newsletter Management ---
+
+    function renderNewsletter() {
+      document.getElementById('sub-count').textContent = `${subscribers.length} total subscribers`;
+      const list = document.getElementById('newsletter-list');
+      
+      if(subscribers.length === 0) {
+        list.innerHTML = `<li style="padding: 1rem; color:var(--smoke);">No subscribers yet.</li>`;
+        return;
+      }
+      
+      list.innerHTML = subscribers.map((sub, i) => `
+        <li style="padding: 1rem; border-bottom: 1px solid rgba(92,51,23,0.1); display:flex; justify-content:space-between; align-items:center;">
+          <span style="color:var(--espresso);">${sub}</span>
+          <button class="btn btn-sm btn-danger" style="padding: 0.2rem 0.5rem;" onclick="removeSubscriber(${i})">Remove</button>
+        </li>
+      `).join('');
+    }
+
+    function removeSubscriber(i) {
+      if(confirm('Remove this subscriber?')) {
+        subscribers.splice(i, 1);
+        localStorage.setItem('brewSubscribers', JSON.stringify(subscribers));
+        renderNewsletter();
+        showToast('🗑 Subscriber removed.');
+      }
+    }
+
+    // --- Authentication ---
+    const ADMIN_PASS = "admin123"; // Default admin password
+
+    function checkLogin() {
+      if (sessionStorage.getItem('brewAdminAuth') === 'true') {
+        document.getElementById('login-overlay').style.display = 'none';
+      } else {
+        document.getElementById('login-overlay').style.display = 'flex';
+      }
+    }
+
+    function doLogin() {
+      const pass = document.getElementById('login-pass').value;
+      if (pass === ADMIN_PASS) {
+        sessionStorage.setItem('brewAdminAuth', 'true');
+        document.getElementById('login-overlay').style.display = 'none';
+        document.getElementById('login-pass').value = '';
+        showToast('✅ Logged in successfully');
+      } else {
+        showToast('⚠ Incorrect password');
+      }
+    }
+
+    function doLogout() {
+      sessionStorage.removeItem('brewAdminAuth');
+      checkLogin();
+      showToast('👋 Logged out');
+    }
+
+    // --- Init ---
+    renderMenu();
+    loadHours();
+    renderBookings();
+    renderMessages();
+    renderNewsletter();
+    checkLogin();
+
+  </script>
+</body>
+</html>
